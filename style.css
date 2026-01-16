@@ -1,0 +1,322 @@
+* {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  font-size: clamp(14px, 3.2vw, 16px);
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: #020617;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid #1f2937;
+  background: radial-gradient(circle at top left, #1f2937, #020617);
+}
+
+.app-title {
+  margin: 0 0 4px;
+  font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+  font-weight: 700;
+  color: #f9fafb;
+}
+
+.app-subtitle {
+  margin: 0;
+  font-size: clamp(0.8rem, 2.6vw, 0.95rem);
+  color: #94a3b8;
+}
+
+.app-main {
+  flex: 1;
+  width: min(1040px, 100% - 24px);
+  margin: 14px auto 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.app-footer {
+  padding: 8px 16px 14px;
+  text-align: center;
+  font-size: 0.75rem;
+  color: #64748b;
+  border-top: 1px solid #020617;
+}
+
+/* Panels */
+
+.panel {
+  background: #020617;
+  border-radius: 18px;
+  border: 1px solid #1f2937;
+  padding: clamp(12px, 3vw, 18px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.panel-title {
+  margin: 0 0 10px;
+  font-size: clamp(1rem, 3vw, 1.2rem);
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* New timer form */
+
+.new-timer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.85rem;
+  color: #cbd5e1;
+}
+
+#labelInput {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #020617;
+  color: #f9fafb;
+  font-size: 0.95rem;
+}
+
+#labelInput::placeholder {
+  color: #64748b;
+}
+
+/* Time select */
+
+.time-select-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.time-select {
+  flex: 1 1 80px;
+  min-width: 70px;
+}
+
+.time-select label {
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.time-select select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #020617;
+  color: #f9fafb;
+  font-size: 0.9rem;
+}
+
+/* Buttons */
+
+.btn-primary,
+.btn-secondary,
+.timer-btn {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: #22c55e;
+  color: #052e16;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.35);
+}
+
+.btn-primary:hover {
+  background: #16a34a;
+}
+
+.btn-secondary {
+  background: #0b1120;
+  color: #e5e7eb;
+  border-color: #334155;
+}
+
+.btn-secondary:hover {
+  border-color: #22c55e;
+}
+
+.timer-btn {
+  background: #020617;
+  color: #cbd5e1;
+  border-color: #1f2937;
+}
+
+.timer-btn:hover {
+  border-color: #22c55e;
+}
+
+.timer-btn.danger {
+  color: #fecaca;
+  border-color: #7f1d1d;
+}
+
+.timer-btn.danger:hover {
+  background: #450a0a;
+}
+
+/* Error message */
+
+.form-error {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #fb923c;
+  min-height: 1em;
+}
+
+/* Timers list */
+
+.timers-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.empty-hint {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 8px;
+}
+
+.timer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid #1f2937;
+  background: radial-gradient(circle at top left, #020617, #020617);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.8);
+}
+
+.timer-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.timer-label {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #e5e7eb;
+}
+
+.timer-status {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.timer-status.running {
+  color: #22c55e;
+}
+
+.timer-status.paused {
+  color: #eab308;
+}
+
+.timer-status.finished {
+  color: #f97316;
+}
+
+.timer-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.timer-remaining {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  color: #f9fafb;
+}
+
+.timer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Timer finished effect */
+
+.timer-card.finished {
+  border-color: #f97316;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.5),
+    0 12px 30px rgba(249, 115, 22, 0.35);
+}
+
+/* Notification bar */
+
+.notification-bar {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  font-size: 0.85rem;
+  color: #bbf7d0;
+}
+
+.notification-bar.hidden {
+  display: none;
+}
+
+/* Small screens */
+
+@media (max-width: 640px) {
+  .timer-body {
+    align-items: flex-start;
+  }
+
+  .timer-remaining {
+    font-size: 1rem;
+  }
+}

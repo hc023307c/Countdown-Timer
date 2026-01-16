@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>課堂多組計時器</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <h1 class="app-title">課堂多組計時器</h1>
+      <p class="app-subtitle">同時管理多個計時，適合上課分段、分組活動使用。</p>
+    </header>
+
+    <main class="app-main">
+      <!-- 建立新計時器 -->
+      <section class="panel panel-new">
+        <h2 class="panel-title">新增計時器</h2>
+
+        <div class="new-timer-form">
+          <div class="field">
+            <label for="labelInput">計時說明（例如：分組討論、休息、作業）</label>
+            <input
+              type="text"
+              id="labelInput"
+              placeholder="例：第一段講解、分組討論 A 組、休息 5 分鐘..."
+            />
+          </div>
+
+          <div class="field time-select-group">
+            <div class="time-select">
+              <label for="hoursSelect">時</label>
+              <select id="hoursSelect"></select>
+            </div>
+            <div class="time-select">
+              <label for="minutesSelect">分</label>
+              <select id="minutesSelect"></select>
+            </div>
+            <div class="time-select">
+              <label for="secondsSelect">秒</label>
+              <select id="secondsSelect"></select>
+            </div>
+          </div>
+
+          <button id="addTimerBtn" class="btn-primary">＋ 新增計時器</button>
+        </div>
+
+        <p id="formError" class="form-error"></p>
+      </section>
+
+      <!-- 計時器列表 -->
+      <section class="panel panel-timers">
+        <div class="panel-header">
+          <h2 class="panel-title">目前計時</h2>
+          <button id="clearFinishedBtn" class="btn-secondary">
+            清除已完成
+          </button>
+        </div>
+
+        <div id="timersContainer" class="timers-container">
+          <!-- 計時器卡片由 app.js 動態產生 -->
+        </div>
+
+        <p id="emptyHint" class="empty-hint">
+          尚未新增任何計時器，請在上方設定時間並按下「新增計時器」。
+        </p>
+      </section>
+
+      <!-- 底部提醒區 -->
+      <section id="notificationBar" class="notification-bar hidden">
+        <span id="notificationText"></span>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>多組計時工具 · 適合上課 / 會議 / 分組活動使用</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
