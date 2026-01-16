@@ -1,5 +1,8 @@
 // app.js
-// 多組倒數計時器 + 可選音樂（時間到後循環播放，直到按「停止目前音樂」）
+// 多組倒數計時器 + 可選音樂
+// ✅ 每個計時器有自己的音樂（時間到後 loop 播放）
+// ✅ 每個計時器都有「停止此計時器音樂」
+// ✅ 上方「停止目前音樂」= 把所有計時器音樂一次全部關掉
 
 (function () {
   const labelInput = document.getElementById("labelInput");
@@ -21,37 +24,46 @@
   let nextTimerId = 1;
   const timers = new Map(); // id -> timerData
 
-  // 全域音樂播放器（同一時間只播一首 loop）
-  let loopAudio = null;
-
   // ===== 工具：找某個 musicId 的 track =====
   function getTrackById(id) {
     return MUSIC_TRACKS.find((t) => t.id === id) || null;
   }
 
-  // ===== 音樂播放控制 =====
-  function playLoopMusic(musicId) {
-    // 先停掉舊的
-    stopLoopMusic();
+  // ===== 音樂播放控制：針對單一計時器 =====
+  function stopTimerMusic(timer) {
+    if (timer.audio) {
+      timer.audio.pause();
+      timer.audio.currentTime = 0;
+      timer.audio = null;
+    }
+  }
 
-    const track = getTrackById(musicId);
+  function playLoopMusicForTimer(timer) {
+    stopTimerMusic(timer);
+
+    const track = getTrackById(timer.musicId);
     if (!track) return;
 
     const src = MUSIC_BASE_PATH + track.file;
-    loopAudio = new Audio(src);
-    loopAudio.loop = true;
-    loopAudio.volume = 0.7; // 可以自己調整音量
-    loopAudio.play().catch((err) => {
-      console.warn("音樂播放失敗：", err);
-    });
+    const audio = new Audio(src);
+    audio.loop = true;
+    audio.volume = 0.7; // 可依教室狀況調整音量
+
+    audio
+      .play()
+      .then(() => {
+        timer.audio = audio;
+      })
+      .catch((err) => {
+        console.warn("音樂播放失敗：", err);
+      });
   }
 
-  function stopLoopMusic() {
-    if (loopAudio) {
-      loopAudio.pause();
-      loopAudio.currentTime = 0;
-      loopAudio = null;
-    }
+  // ===== 全部靜音：把所有計時器的音樂都停掉 =====
+  function stopAllTimerMusic() {
+    timers.forEach((timer) => {
+      stopTimerMusic(timer);
+    });
   }
 
   // ===== 通知區 =====
@@ -122,7 +134,6 @@
       musicSelect.appendChild(opt);
     });
 
-    // 設定預設音樂
     const defaultTrack = MUSIC_TRACKS.find(
       (t) => t.id === DEFAULT_MUSIC_ID
     );
@@ -145,6 +156,7 @@
       status: "paused", // running | paused | finished
       intervalId: null,
       musicId,
+      audio: null, // ⭐ 每個計時器自己的 audio
       elements: {}
     };
 
@@ -184,12 +196,18 @@
     resetBtn.className = "timer-btn";
     resetBtn.textContent = "重設";
 
+    // ⭐ 新增：單一計時器自己的「停止音樂」
+    const stopMusicBtn = document.createElement("button");
+    stopMusicBtn.className = "timer-btn";
+    stopMusicBtn.textContent = "停止此計時器音樂";
+
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "timer-btn danger";
     deleteBtn.textContent = "刪除";
 
     controls.appendChild(startPauseBtn);
     controls.appendChild(resetBtn);
+    controls.appendChild(stopMusicBtn);
     controls.appendChild(deleteBtn);
 
     body.appendChild(remainingEl);
@@ -204,21 +222,22 @@
       card,
       statusEl,
       remainingEl,
-      startPauseBtn
+      startPauseBtn,
+      stopMusicBtn
     };
 
     timers.set(id, timerData);
     updateEmptyHint();
 
-    // 綁定事件
-    startPauseBtn.addEventListener("click", () => toggleTimer(id));
-    resetBtn.addEventListener("click", () => resetTimer(id));
-    deleteBtn.addEventListener("click", () => deleteTimer(id));
+    // 綁定事件（記得用 timerData，而不是重查 map，避免事件順序問題）
+    startPauseBtn.addEventListener("click", () => toggleTimer(timerData));
+    resetBtn.addEventListener("click", () => resetTimer(timerData));
+    stopMusicBtn.addEventListener("click", () => stopTimerMusic(timerData));
+    deleteBtn.addEventListener("click", () => deleteTimer(timerData));
   }
 
-  // ===== 開始/暫停 =====
-  function toggleTimer(id) {
-    const timer = timers.get(id);
+  // ===== 開始/暫停（用 timer 物件，而不是 id） =====
+  function toggleTimer(timer) {
     if (!timer || timer.status === "finished") return;
 
     if (timer.status === "running") {
@@ -251,14 +270,11 @@
         timer.elements.statusEl.className = "timer-status finished";
         timer.elements.card.classList.add("finished");
 
-        // 播放選擇的音樂（loop，直到使用者按「停止目前音樂」）
-        playLoopMusic(timer.musicId);
+        // ⭐ 時間到：播這個計時器自己選的音樂（loop 播放）
+        playLoopMusicForTimer(timer);
 
         const labelText = timer.label || "未命名計時器";
         showNotification(`「${labelText}」的時間到了！`);
-
-        // 視需求可保留/移除 alert
-        // alert(`「${labelText}」時間到了！`);
 
         return;
       }
@@ -270,14 +286,16 @@
   }
 
   // ===== 重設 =====
-  function resetTimer(id) {
-    const timer = timers.get(id);
+  function resetTimer(timer) {
     if (!timer) return;
 
     if (timer.intervalId) {
       clearInterval(timer.intervalId);
       timer.intervalId = null;
     }
+
+    // 重設也順便把這個計時器的音樂關掉
+    stopTimerMusic(timer);
 
     timer.remainingSeconds = timer.totalSeconds;
     timer.status = "paused";
@@ -289,33 +307,35 @@
   }
 
   // ===== 刪除 =====
-  function deleteTimer(id) {
-    const timer = timers.get(id);
+  function deleteTimer(timer) {
     if (!timer) return;
 
     if (timer.intervalId) {
       clearInterval(timer.intervalId);
     }
 
+    // 刪除時也順便把該計時器的音樂關掉
+    stopTimerMusic(timer);
+
     timer.elements.card.remove();
-    timers.delete(id);
+    timers.delete(timer.id);
     updateEmptyHint();
   }
 
   // ===== 清除已結束 =====
   clearFinishedBtn.addEventListener("click", () => {
     const toDelete = [];
-    timers.forEach((timer, id) => {
+    timers.forEach((timer) => {
       if (timer.status === "finished") {
-        toDelete.push(id);
+        toDelete.push(timer);
       }
     });
-    toDelete.forEach(deleteTimer);
+    toDelete.forEach((t) => deleteTimer(t));
   });
 
-  // ===== 停止目前音樂 =====
+  // ===== 停止目前音樂（全部靜音） =====
   stopSoundBtn.addEventListener("click", () => {
-    stopLoopMusic();
+    stopAllTimerMusic();
   });
 
   // ===== 新增計時器 =====
@@ -337,7 +357,7 @@
 
     createTimer(label, totalSeconds, musicId);
 
-    // 為方便上課：保留時間與音樂設定，只清空文字說明
+    // 保留時間與音樂設定，只清空說明文字，方便連續新增
     labelInput.value = "";
   });
 })();
