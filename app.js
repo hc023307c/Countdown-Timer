@@ -1,17 +1,19 @@
-// 簡易多組計時器
-// 每個計時器各自倒數，時間到會嗶一聲＋顯示是哪一個計時器完成
+// app.js
+// 多組倒數計時器 + 可選音樂（時間到後循環播放，直到按「停止目前音樂」）
 
 (function () {
   const labelInput = document.getElementById("labelInput");
   const hoursSelect = document.getElementById("hoursSelect");
   const minutesSelect = document.getElementById("minutesSelect");
   const secondsSelect = document.getElementById("secondsSelect");
+  const musicSelect = document.getElementById("musicSelect");
   const addTimerBtn = document.getElementById("addTimerBtn");
   const formError = document.getElementById("formError");
 
   const timersContainer = document.getElementById("timersContainer");
   const emptyHint = document.getElementById("emptyHint");
   const clearFinishedBtn = document.getElementById("clearFinishedBtn");
+  const stopSoundBtn = document.getElementById("stopSoundBtn");
 
   const notificationBar = document.getElementById("notificationBar");
   const notificationText = document.getElementById("notificationText");
@@ -19,8 +21,74 @@
   let nextTimerId = 1;
   const timers = new Map(); // id -> timerData
 
-  // 初始化下拉選單
-  function populateSelects() {
+  // 全域音樂播放器（同一時間只播一首 loop）
+  let loopAudio = null;
+
+  // ===== 工具：找某個 musicId 的 track =====
+  function getTrackById(id) {
+    return MUSIC_TRACKS.find((t) => t.id === id) || null;
+  }
+
+  // ===== 音樂播放控制 =====
+  function playLoopMusic(musicId) {
+    // 先停掉舊的
+    stopLoopMusic();
+
+    const track = getTrackById(musicId);
+    if (!track) return;
+
+    const src = MUSIC_BASE_PATH + track.file;
+    loopAudio = new Audio(src);
+    loopAudio.loop = true;
+    loopAudio.volume = 0.7; // 可以自己調整音量
+    loopAudio.play().catch((err) => {
+      console.warn("音樂播放失敗：", err);
+    });
+  }
+
+  function stopLoopMusic() {
+    if (loopAudio) {
+      loopAudio.pause();
+      loopAudio.currentTime = 0;
+      loopAudio = null;
+    }
+  }
+
+  // ===== 通知區 =====
+  let notificationTimeout = null;
+
+  function showNotification(message) {
+    notificationText.textContent = message;
+    notificationBar.classList.remove("hidden");
+
+    if (notificationTimeout) {
+      clearTimeout(notificationTimeout);
+    }
+    notificationTimeout = setTimeout(() => {
+      notificationBar.classList.add("hidden");
+    }, 8000);
+  }
+
+  // ===== 時間格式 =====
+  function formatTime(totalSeconds) {
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return (
+      h.toString().padStart(2, "0") +
+      ":" +
+      m.toString().padStart(2, "0") +
+      ":" +
+      s.toString().padStart(2, "0")
+    );
+  }
+
+  function updateEmptyHint() {
+    emptyHint.style.display = timers.size === 0 ? "block" : "none";
+  }
+
+  // ===== 初始化時間下拉選單 =====
+  function populateTimeSelects() {
     for (let h = 0; h <= 12; h++) {
       const opt = document.createElement("option");
       opt.value = h;
@@ -37,78 +105,37 @@
       secondsSelect.appendChild(opt2);
     }
 
-    // 預設常用 0:05:00
+    // 預設 0:05:00
     hoursSelect.value = 0;
     minutesSelect.value = 5;
     secondsSelect.value = 0;
   }
 
-  populateSelects();
+  // ===== 初始化音樂下拉選單 =====
+  function populateMusicSelect() {
+    musicSelect.innerHTML = "";
 
-  // 播放簡單嗶聲（Web Audio）
-  function playBeep() {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    MUSIC_TRACKS.forEach((track) => {
+      const opt = document.createElement("option");
+      opt.value = track.id;
+      opt.textContent = track.label;
+      musicSelect.appendChild(opt);
+    });
 
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.value = 880;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    const now = ctx.currentTime;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.5, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-
-    osc.start(now);
-    osc.stop(now + 0.7);
-
-    osc.onended = () => ctx.close();
-  }
-
-  // 顯示提醒文字
-  let notificationTimeout = null;
-
-  function showNotification(message) {
-    notificationText.textContent = message;
-    notificationBar.classList.remove("hidden");
-
-    if (notificationTimeout) {
-      clearTimeout(notificationTimeout);
-    }
-    notificationTimeout = setTimeout(() => {
-      notificationBar.classList.add("hidden");
-    }, 8000);
-  }
-
-  // 秒數轉文字
-  function formatTime(totalSeconds) {
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    return (
-      h.toString().padStart(2, "0") +
-      ":" +
-      m.toString().padStart(2, "0") +
-      ":" +
-      s.toString().padStart(2, "0")
+    // 設定預設音樂
+    const defaultTrack = MUSIC_TRACKS.find(
+      (t) => t.id === DEFAULT_MUSIC_ID
     );
-  }
-
-  function updateEmptyHint() {
-    if (timers.size === 0) {
-      emptyHint.style.display = "block";
-    } else {
-      emptyHint.style.display = "none";
+    if (defaultTrack) {
+      musicSelect.value = defaultTrack.id;
     }
   }
 
-  // 建立一個計時器卡片
-  function createTimer(label, totalSeconds) {
+  populateTimeSelects();
+  populateMusicSelect();
+
+  // ===== 建立計時器卡片 =====
+  function createTimer(label, totalSeconds, musicId) {
     const id = nextTimerId++;
     const timerData = {
       id,
@@ -117,10 +144,10 @@
       remainingSeconds: totalSeconds,
       status: "paused", // running | paused | finished
       intervalId: null,
+      musicId,
       elements: {}
     };
 
-    // DOM 結構
     const card = document.createElement("div");
     card.className = "timer-card";
     card.dataset.timerId = id;
@@ -173,7 +200,6 @@
 
     timersContainer.appendChild(card);
 
-    // 儲存元素
     timerData.elements = {
       card,
       statusEl,
@@ -190,13 +216,13 @@
     deleteBtn.addEventListener("click", () => deleteTimer(id));
   }
 
-  // 開始或暫停計時器
+  // ===== 開始/暫停 =====
   function toggleTimer(id) {
     const timer = timers.get(id);
     if (!timer || timer.status === "finished") return;
 
     if (timer.status === "running") {
-      // 變成暫停
+      // -> 暫停
       clearInterval(timer.intervalId);
       timer.intervalId = null;
       timer.status = "paused";
@@ -206,7 +232,7 @@
       return;
     }
 
-    // 從暫停 → 開始
+    // -> 開始
     timer.status = "running";
     timer.elements.statusEl.textContent = "計時中";
     timer.elements.statusEl.className = "timer-status running";
@@ -225,10 +251,14 @@
         timer.elements.statusEl.className = "timer-status finished";
         timer.elements.card.classList.add("finished");
 
-        playBeep();
+        // 播放選擇的音樂（loop，直到使用者按「停止目前音樂」）
+        playLoopMusic(timer.musicId);
+
         const labelText = timer.label || "未命名計時器";
         showNotification(`「${labelText}」的時間到了！`);
-        alert(`「${labelText}」時間到了！`);
+
+        // 視需求可保留/移除 alert
+        // alert(`「${labelText}」時間到了！`);
 
         return;
       }
@@ -239,7 +269,7 @@
     }, 1000);
   }
 
-  // 重設
+  // ===== 重設 =====
   function resetTimer(id) {
     const timer = timers.get(id);
     if (!timer) return;
@@ -258,7 +288,7 @@
     timer.elements.card.classList.remove("finished");
   }
 
-  // 刪除計時器
+  // ===== 刪除 =====
   function deleteTimer(id) {
     const timer = timers.get(id);
     if (!timer) return;
@@ -272,7 +302,7 @@
     updateEmptyHint();
   }
 
-  // 清除已經 finished 的計時器
+  // ===== 清除已結束 =====
   clearFinishedBtn.addEventListener("click", () => {
     const toDelete = [];
     timers.forEach((timer, id) => {
@@ -283,7 +313,12 @@
     toDelete.forEach(deleteTimer);
   });
 
-  // 新增計時器按鈕
+  // ===== 停止目前音樂 =====
+  stopSoundBtn.addEventListener("click", () => {
+    stopLoopMusic();
+  });
+
+  // ===== 新增計時器 =====
   addTimerBtn.addEventListener("click", () => {
     formError.textContent = "";
 
@@ -291,17 +326,18 @@
     const h = parseInt(hoursSelect.value, 10) || 0;
     const m = parseInt(minutesSelect.value, 10) || 0;
     const s = parseInt(secondsSelect.value, 10) || 0;
-
     const totalSeconds = h * 3600 + m * 60 + s;
+
+    const musicId = musicSelect.value || DEFAULT_MUSIC_ID;
 
     if (totalSeconds <= 0) {
       formError.textContent = "請設定大於 0 秒的時間。";
       return;
     }
 
-    createTimer(label, totalSeconds);
+    createTimer(label, totalSeconds, musicId);
 
-    // 為了上課方便，保留時間設定，只清空文字說明
+    // 為方便上課：保留時間與音樂設定，只清空文字說明
     labelInput.value = "";
   });
 })();

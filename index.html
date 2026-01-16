@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <title>課堂多組計時器</title>
+  <title>課堂多組計時器（可選音樂）</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -10,7 +10,9 @@
   <div class="app-shell">
     <header class="app-header">
       <h1 class="app-title">課堂多組計時器</h1>
-      <p class="app-subtitle">同時管理多個計時，適合上課分段、分組活動使用。</p>
+      <p class="app-subtitle">
+        可同時管理多個倒數計時，支援選擇不同提示音樂，時間到後循環播放，直到按停止。
+      </p>
     </header>
 
     <main class="app-main">
@@ -20,7 +22,7 @@
 
         <div class="new-timer-form">
           <div class="field">
-            <label for="labelInput">計時說明（例如：分組討論、休息、作業）</label>
+            <label for="labelInput">計時說明</label>
             <input
               type="text"
               id="labelInput"
@@ -43,6 +45,11 @@
             </div>
           </div>
 
+          <div class="field">
+            <label for="musicSelect">提示音樂</label>
+            <select id="musicSelect"></select>
+          </div>
+
           <button id="addTimerBtn" class="btn-primary">＋ 新增計時器</button>
         </div>
 
@@ -53,9 +60,14 @@
       <section class="panel panel-timers">
         <div class="panel-header">
           <h2 class="panel-title">目前計時</h2>
-          <button id="clearFinishedBtn" class="btn-secondary">
-            清除已完成
-          </button>
+          <div class="panel-actions">
+            <button id="stopSoundBtn" class="btn-secondary">
+              停止目前音樂
+            </button>
+            <button id="clearFinishedBtn" class="btn-secondary">
+              清除已完成
+            </button>
+          </div>
         </div>
 
         <div id="timersContainer" class="timers-container">
@@ -78,6 +90,8 @@
     </footer>
   </div>
 
+  <!-- 先載入音樂 DB，再載入主程式 -->
+  <script src="music_db.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

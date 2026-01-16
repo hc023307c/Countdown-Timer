@@ -82,6 +82,12 @@ body {
   align-items: center;
 }
 
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* New timer form */
 
 .new-timer-form {
@@ -133,6 +139,18 @@ body {
 }
 
 .time-select select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: #020617;
+  color: #f9fafb;
+  font-size: 0.9rem;
+}
+
+/* Music select */
+
+#musicSelect {
   width: 100%;
   padding: 6px 8px;
   border-radius: 10px;
